@@ -223,24 +223,24 @@ fn san_correct_ep(fen: String) -> String {
     tokens_vec.join(" ")
 }
 
-fn get_notation_string(board: Board, promo_piece: Piece, from: Square, to: Square) -> String {
-
-    let mut move_made_notation = from.to_string() + &to.to_string();
+/// Create a [`ChessMove`] based on the current application state.
+///
+/// This function determines whether or not the given move promotes a pawn, and
+/// if so, which piece it should promote to.
+fn get_move(board: Board, promo_piece: Piece, from: Square, to: Square) -> ChessMove {
     let piece = board.piece_on(from);
     let color = board.color_on(from);
 
-    // Check for promotion and adjust the notation accordingly
-    if let (Some(piece), Some(color)) = (piece, color)
-        && piece == Piece::Pawn && ((color == Color::White && to.get_rank() == Rank::Eighth) ||
-                                   (color == Color::Black && to.get_rank() == Rank::First)) {
-            match promo_piece {
-                Piece::Rook => move_made_notation += "r",
-                Piece::Knight => move_made_notation += "n",
-                Piece::Bishop => move_made_notation += "b",
-                _ => move_made_notation += "q"
-            }
-    }
-    move_made_notation
+    let promotion = if let (Some(Piece::Pawn), Some(color)) = (piece, color)
+        && ((color == Color::White && to.get_rank() == Rank::Eighth)
+            || (color == Color::Black && to.get_rank() == Rank::First))
+    {
+        Some(promo_piece)
+    } else {
+        None
+    };
+
+    ChessMove::new(from, to, promotion)
 }
 
 //#[derive(Clone)]
@@ -347,12 +347,12 @@ impl OfflinePuzzles {
         self.from_square = None;
 
         if self.game_mode == config::GameMode::Analysis {
-            let move_made_notation =
-                get_notation_string(self.analysis.current_position(), self.search_tab.piece_to_promote_to, from, to);
-
-            let move_made = ChessMove::new(
-                Square::from_str(&String::from(&move_made_notation[..2])).unwrap(),
-                Square::from_str(&String::from(&move_made_notation[2..4])).unwrap(), PuzzleTab::check_promotion(&move_made_notation));
+            let move_made = get_move(
+                self.analysis.current_position(),
+                self.search_tab.piece_to_promote_to,
+                from,
+                to,
+            );
 
             if self.analysis.make_move(move_made) {
                 self.analysis_history.push(self.analysis.current_position());
@@ -368,12 +368,7 @@ impl OfflinePuzzles {
             }
         } else if !self.puzzle_tab.puzzles.is_empty() {
             let movement;
-            let move_made_notation =
-                get_notation_string(self.board, self.search_tab.piece_to_promote_to, from, to);
-
-            let move_made = ChessMove::new(
-                Square::from_str(&String::from(&move_made_notation[..2])).unwrap(),
-                Square::from_str(&String::from(&move_made_notation[2..4])).unwrap(), PuzzleTab::check_promotion(&move_made_notation));
+            let move_made = get_move(self.board, self.search_tab.piece_to_promote_to, from, to);
 
             let is_mate = self.board.legal(move_made) && self.board.make_move_new(move_made).status() == BoardStatus::Checkmate;
 
