@@ -1,9 +1,10 @@
 use iced::widget::{Container, column as col, row, Scrollable, Text, TextInput, Button};
 use iced::window::Id;
 use iced::{alignment, Alignment, Element, Length, Task, Theme};
-use chess::{Color, Piece};
+use chess::{ChessMove, Color, Piece, Square};
 use iced_aw::TabLabel;
 use rfd::AsyncFileDialog;
+use std::str::FromStr;
 
 use crate::styles::btn_style_simple;
 use crate::{Message, Tab, config, lang};
@@ -73,19 +74,29 @@ impl PuzzleTab {
         file_path.map(|file_path| file_path.path().display().to_string())
     }
 
-    // Checks if the notation indicates a promotion and return the piece
-    // if that's the case.
-    pub fn check_promotion(notation: &str) -> Option<Piece> {
-        let mut promotion = None;
-        if notation.len() > 4 {
-            promotion = match &notation[4..5] {
+    /// Convert move notation to a [ChessMove].
+    ///
+    /// Notation should be formatted as in the "Moves" column of the Lichess
+    /// puzzle CSV. It has four characters denoting the source and target
+    /// squares (e.g. "c7c8") and an optional fifth character indicating the
+    /// promotion piece (e.g. "n" to promote to a knight).
+    pub fn notation_to_move(notation: &str) -> ChessMove {
+        let promotion = if notation.len() > 4 {
+            match &notation[4..5] {
                 "r" => Some(Piece::Rook),
                 "n" => Some(Piece::Knight),
                 "b" => Some(Piece::Bishop),
                 _ => Some(Piece::Queen),
             }
-        }
-        promotion
+        } else {
+            None
+        };
+
+        ChessMove::new(
+            Square::from_str(&String::from(&notation[..2])).unwrap(),
+            Square::from_str(&String::from(&notation[2..4])).unwrap(),
+            promotion,
+        )
     }
 }
 
