@@ -110,9 +110,7 @@ pub fn to_pdf(puzzles: &[config::Puzzle], number_of_pages: i32, lang: &lang::Lan
         // the puzzle starts.
         let mut board = Board::from_str(&puzzle.fen).unwrap();
         let mut puzzle_moves: VecDeque<&str> = puzzles[puzzle_number].moves.split_whitespace().collect();
-        let movement = ChessMove::new(
-            Square::from_str(&String::from(&puzzle_moves[0][..2])).unwrap(),
-            Square::from_str(&String::from(&puzzle_moves[0][2..4])).unwrap(), PuzzleTab::check_promotion(puzzle_moves[0]));
+        let movement = PuzzleTab::notation_to_move(puzzle_moves[0]);
         board = board.make_move_new(movement);
 
         let mut solution = (puzzle_number + 1).to_string() + ") ";
@@ -139,9 +137,7 @@ pub fn to_pdf(puzzles: &[config::Puzzle], number_of_pages: i32, lang: &lang::Lan
             }
             half_move_number += 1;
             // Apply move, so we have the updated board to generate the SAN for the next move.
-            let movement = ChessMove::new(
-                Square::from_str(&String::from(&chess_move[..2])).unwrap(),
-                Square::from_str(&String::from(&chess_move[2..4])).unwrap(), PuzzleTab::check_promotion(chess_move));
+            let movement = PuzzleTab::notation_to_move(chess_move);
             board = board.make_move_new(movement);
         }
         ops.append(&mut vec![
@@ -226,9 +222,7 @@ pub fn to_pdf(puzzles: &[config::Puzzle], number_of_pages: i32, lang: &lang::Lan
 fn gen_diagram_operations(index: usize, puzzle: &config::Puzzle, start_x:i32, start_y:i32, lang: &lang::Language) -> Vec<Operation> {
     let mut board = Board::from_str(&puzzle.fen).unwrap();
     let puzzle_moves: Vec<&str> = puzzle.moves.split_whitespace().collect();
-    let movement = ChessMove::new(
-        Square::from_str(&String::from(&puzzle_moves[0][..2])).unwrap(),
-        Square::from_str(&String::from(&puzzle_moves[0][2..4])).unwrap(), PuzzleTab::check_promotion(puzzle_moves[0]));
+    let movement = PuzzleTab::notation_to_move(puzzle_moves[0]);
 
     let (is_white, last_move) = if board.side_to_move() == Color::White {
         (false, index.to_string() + &lang::tr(lang, "pdf_black_to_move") + &config::coord_to_san(&board, String::from(&puzzle_moves[0][0..4]), lang).unwrap())
@@ -344,11 +338,7 @@ pub fn to_pgn(puzzles: &[config::Puzzle], lang: &lang::Language, path: String) {
 
         // Process the first move (opponent's move that sets up the puzzle)
         let first_move = puzzle_moves[0];
-        let movement = ChessMove::new(
-            Square::from_str(&String::from(&first_move[..2])).unwrap(),
-            Square::from_str(&String::from(&first_move[2..4])).unwrap(), 
-            PuzzleTab::check_promotion(first_move)
-        );
+        let movement = PuzzleTab::notation_to_move(first_move);
 
         let san_move = config::coord_to_san(&board, String::from(first_move), lang).unwrap();
 
@@ -375,11 +365,7 @@ pub fn to_pgn(puzzles: &[config::Puzzle], lang: &lang::Language, path: String) {
             pgn_content.push_str(&san_move);
 
             // Apply the move to the board
-            let movement = ChessMove::new(
-                Square::from_str(&String::from(&chess_move[..2])).unwrap(),
-                Square::from_str(&String::from(&chess_move[2..4])).unwrap(), 
-                PuzzleTab::check_promotion(chess_move)
-            );
+            let movement = PuzzleTab::notation_to_move(chess_move);
             board = board.make_move_new(movement);
 
             if !is_white_to_move {
